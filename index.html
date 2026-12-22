@@ -1439,6 +1439,24 @@ function gdocParse() {
     // These are part of a Call to Worship / litany, not separate service items.
     var isLiturgicalRubric = /^(leader|all|unison|people|congregation|one|many|voice\s*\d*|voices|response|reader|narrator)$/i.test(labelRaw);
 
+    // ── Reading that follows a piece of music: its own item (2026-12-22) ──
+    // On Christmas Eve the readings alternate with the music, so "Luke 2:8-14" on
+    // its own line after an Offering of Music is the next moment in the service,
+    // not a detail of the anthem. Scoped to music items ONLY: under Scripture
+    // Readings, The Christmas Gospel, a Call to Worship etc. a reference must stay
+    // grouped with the item above it, as before.
+    var afterMusic = !!curItem && (curItem.icon === '\uD83C\uDFB5' || curItem.icon === '\uD83C\uDFBC');
+    var isBareRef  = /^(?:[1-3]\s*)?[A-Z][a-z]+(?: of [A-Z][a-z]+)?\s+\d+:\d[\d\s:,;a-c\-\u2013\u2014]*(?:\([^)]*\))?$/.test(clean);
+    if (afterMusic && (isBareRef || isScripSubLabel || isBibleRef || isBareScripSub)) {
+      var rdLabel  = (isBareRef || !hasSeparator) ? clean : labelRaw;
+      var rdDetail = (isBareRef || !hasSeparator) ? ''    : detailRaw;
+      curField = null;
+      curItem = { id: uniqueId(gdocMapId(rdLabel)), type: 'item', icon: '\u26AC', label: rdLabel,
+                  iHymn: '', iTitle: '', iDetail: rdDetail, iPageBreak: false };
+      items.push(curItem);
+      return;
+    }
+
     // Scripture sub-labels and bible refs append to the current item as continuation
     if ((isScripSubLabel || isBibleRef || isBareScripSub) && curItem) {
       var appendLine = hasSeparator ? (labelRaw + ': ' + detailRaw) : clean;
